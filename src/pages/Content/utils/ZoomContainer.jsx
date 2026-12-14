@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
 
+import { shouldAutoZoom } from "./autoZoomRules.mjs";
 import { contentStateContext } from "../context/ContentState";
 
 const ZoomContainer = () => {
@@ -21,6 +22,17 @@ const ZoomContainer = () => {
   const oldLeft = useRef(null);
   const contentStateRef = useRef(contentState);
   const observer = useRef(null);
+  const [autoZoom,setAutoZoom]=useState(false);
+  const autoActive=useRef(false);
+  const autoTimer=useRef(null);
+  useEffect(()=>{
+    let live=true;
+    const change=(changes,area)=>{if(area==="local"&&changes.customAutoZoom)setAutoZoom(changes.customAutoZoom.newValue===true);};
+    chrome.storage.onChanged.addListener(change);
+    chrome.storage.local.get("customAutoZoom").then(r=>{if(live)setAutoZoom(r.customAutoZoom===true);}).catch(()=>{});
+    return()=>{live=false;chrome.storage.onChanged.removeListener(change);};
+  },[]);
+
 
   useEffect(() => {
     oldPosition.current = document.body.style.position;
@@ -40,6 +52,7 @@ const ZoomContainer = () => {
     if (e.code === "KeyE" && e.altKey && e.shiftKey) {
       if (!contentStateRef.current.zoomEnabled) return;
       if (isKeyDownRef.current) return;
+      if(autoActive.current){clearTimeout(autoTimer.current);autoActive.current=false;scaleRef.current=1;}
       isKeyDownRef.current = true;
       zoomIn();
     }
@@ -63,7 +76,7 @@ const ZoomContainer = () => {
   };
 
   const handleMouseMove = (e) => {
-    if (!contentStateRef.current.zoomEnabled) return;
+    if (!contentStateRef.current.zoomEnabled || autoActive.current) return;
 
     // pageX/pageY avoid the getBoundingClientRect reflow.
     cursorXRef.current = e.pageX;
@@ -127,6 +140,32 @@ const ZoomContainer = () => {
     }
     applyTransform();
   };
+
+  useEffect(()=>{
+    const reset=()=>{
+      clearTimeout(autoTimer.current);
+      if(!autoActive.current)return;
+      autoActive.current=false;
+      if(isKeyDownRef.current)return;
+      zoomOut();
+      applyTransformWithTransition();
+    };
+    const click=(event)=>{
+      if(!autoZoom||!shouldAutoZoom(event,contentStateRef.current)||!zoomSelector.current||isKeyDownRef.current)return;
+      cursorXRef.current=event.pageX;
+      cursorYRef.current=event.pageY;
+      scaleRef.current=1.5;
+      autoActive.current=true;
+      applyTransformWithTransition();
+      clearTimeout(autoTimer.current);
+      autoTimer.current=setTimeout(reset,1800);
+    };
+    if(autoZoom && contentState.recording && !contentState.paused && !contentState.hideUI){
+      window.addEventListener("click",click,true);
+      window.addEventListener("blur",reset);
+    }
+    return()=>{window.removeEventListener("click",click,true);window.removeEventListener("blur",reset);reset();};
+  },[autoZoom,contentState.recording,contentState.paused,contentState.hideUI]);
 
   const preventScrolling = () => {};
 

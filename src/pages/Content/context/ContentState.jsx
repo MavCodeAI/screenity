@@ -1,3 +1,4 @@
+import { boundedPermission } from "../utils/capturePermission.mjs";
 import React, {
   createContext,
   useState,
@@ -654,10 +655,11 @@ const ContentState = (props) => {
   // is fine; awaiting anything before invoking is not.
   const checkChromeCapturePermissionsSW = useCallback(() => {
     const { isLoggedIn, isSubscribed } = contentStateRef.current || {};
-    return new Promise((resolve) => {
+    return boundedPermission((resolve) => {
       chrome.runtime.sendMessage(
         { type: "check-capture-permissions", isLoggedIn, isSubscribed },
         (response) => {
+          if (chrome.runtime.lastError) return resolve(false);
           resolve(Boolean(response && response.status === "ok"));
         }
       );
@@ -687,9 +689,9 @@ const ContentState = (props) => {
       const isExtensionPage = window.location.href.includes(
         "chrome-extension://"
       );
-      const permissionPromise = isExtensionPage
+      const permissionPromise = opts.permissionPromise ?? (isExtensionPage
         ? null
-        : checkChromeCapturePermissionsSW();
+        : checkChromeCapturePermissionsSW());
 
       // Double-click guard: a previous start may still be in flight.
       const snap = await chrome.storage.local.get([
@@ -894,7 +896,7 @@ const ContentState = (props) => {
       }
 
       if (isExtensionPage) {
-        permission = await checkChromeCapturePermissions();
+        permission = await boundedPermission((resolve)=>{checkChromeCapturePermissions().then(resolve,()=>resolve(false));});
       } else {
         permission = await permissionPromise;
       }

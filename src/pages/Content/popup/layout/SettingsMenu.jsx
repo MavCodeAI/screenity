@@ -47,6 +47,21 @@ const FPS_OPTIONS = ["60", "30", "24", "15", "10", "5"];
 const SettingsMenu = (props) => {
   const [contentState, setContentState] = useContext(contentStateContext);
   const [restore, setRestore] = useState(false);
+  const [customShortcutOverlay, setCustomShortcutOverlay] = useState(false);
+  const [customCleanMic, setCustomCleanMic] = useState(false);
+  const [customAutoZoom, setCustomAutoZoom] = useState(false);
+  useEffect(() => {
+    let live = true;
+    chrome.storage.local.get(["customShortcutOverlay", "customCleanMic", "customAutoZoom"]).then((data) => {
+      if (live) {
+        setCustomShortcutOverlay(data.customShortcutOverlay === true);
+        setCustomCleanMic(data.customCleanMic === true);
+        setCustomAutoZoom(data.customAutoZoom === true);
+      }
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+
   const [cloudRestore, setCloudRestore] = useState(false);
   const [openQuality, setOpenQuality] = useState(false);
   const [openResize, setOpenResize] = useState(false);
@@ -678,6 +693,25 @@ const SettingsMenu = (props) => {
               <img src={CheckWhiteIcon} />
             </DropdownMenu.ItemIndicator>
           </DropdownMenu.CheckboxItem>
+          {[
+            [customShortcutOverlay, setCustomShortcutOverlay, "customShortcutOverlay", "Show keyboard shortcuts (opt-in)"],
+            [customCleanMic, setCustomCleanMic, "customCleanMic", "Enhanced microphone (next recording)"],
+            [customAutoZoom, setCustomAutoZoom, "customAutoZoom", "Auto zoom on click (requires Zoom to point)"],
+          ].map(([checked, setter, key, label]) => (
+            <DropdownMenu.CheckboxItem key={key} className="DropdownMenuItem"
+              checked={checked} onSelect={(e) => e.preventDefault()}
+              onCheckedChange={async (next) => {
+                try {
+                  await chrome.storage.local.set({ [key]: next === true });
+                  setter(next === true);
+                } catch (error) { console.warn("Could not save recording preference", error); }
+              }}>
+              {label}
+              <DropdownMenu.ItemIndicator className="ItemIndicator">
+                <img src={CheckWhiteIcon} />
+              </DropdownMenu.ItemIndicator>
+            </DropdownMenu.CheckboxItem>
+          ))}
           {!contentState.isSubscribed &&
             !contentState.isLoggedIn &&
             fastRecorderInfo?.probe?.ok === true &&

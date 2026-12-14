@@ -72,7 +72,9 @@ export async function startAudioStream(
   }
 
   const useExact = id && id !== "none";
-  const processing = separatedMic ? RAW_MIC_PROCESSING : null;
+  const { customCleanMic } = await chrome.storage.local.get("customCleanMic").catch(() => ({}));
+  const processing = separatedMic ? RAW_MIC_PROCESSING :
+    customCleanMic === true ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : null;
   const audioStreamOptions = {
     mimeType: "video/webm;codecs=vp8,opus",
     audio: useExact

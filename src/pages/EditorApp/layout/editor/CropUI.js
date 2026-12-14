@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useContext } from "react";
+import { SOCIAL_CROPS, socialCrop } from "../../utils/socialCrop.mjs";
 import styles from "../../styles/player/_RightPanel.module.scss";
 
 // Components
@@ -14,6 +15,16 @@ import { ContentStateContext } from "../../context/ContentState"; // Import the 
 
 const CropUI = (props) => {
   const [contentState, setContentState] = useContext(ContentStateContext); // Access the ContentState context
+
+  const [sourceSize,setSourceSize]=useState(null);
+  useEffect(()=>{
+    if(!contentState.frame)return;
+    let active=true;
+    const image=new Image();
+    image.onload=()=>{if(active)setSourceSize({width:image.naturalWidth,height:image.naturalHeight});};
+    image.src=contentState.frame;
+    return ()=>{active=false;image.onload=null;};
+  },[contentState.frame]);
 
   const handleWidth = (e) => {
     let value = e.target.value;
@@ -93,6 +104,18 @@ const CropUI = (props) => {
       </div>
 							*/}
 
+      <div className={styles.section}>
+        <div className={styles.sectionTitle}>Social video crop presets</div>
+        <div style={{display:"grid",gap:6,marginTop:8}}>
+          {SOCIAL_CROPS.map(p => {
+            const crop=sourceSize && socialCrop(sourceSize.width,sourceSize.height,p.id);
+            return <button type="button" key={p.id} disabled={!crop || contentState.isFfmpegRunning}
+              style={{textAlign:"left",padding:"9px 12px",border:"1px solid #dce0e6",borderRadius:8,background:"#fff",color:"#252831",cursor:crop?"pointer":"default"}}
+              onClick={()=>setContentState(prev=>({...prev,...crop,cropPreset:p.id,fromCropper:false}))}>{p.label}</button>;
+          })}
+        </div>
+        <p style={{fontSize:12,color:"#626b78"}}>Centered crop, no upscaling. Save to apply before downloading.</p>
+      </div>
       <div className={styles.alert}>
         <div className={styles.buttonLeft}>
           <ReactSVG src={URL + "editor/icons/alert.svg"} />

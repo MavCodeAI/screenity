@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
-import { CropperRef, Cropper } from "react-advanced-cropper";
+import { Cropper } from "react-advanced-cropper";
 import "react-advanced-cropper/dist/style.css";
 
 import { ContentStateContext } from "../../context/ContentState";
@@ -56,14 +56,15 @@ const CropperWrap = () => {
   ]);
 
   const onChange = (cropper) => {
-    if (!cropper) return;
-    if (pushingToCropperRef.current) return;
+    if (!cropper || pushingToCropperRef.current) return;
+    const coordinates = cropper.getCoordinates();
+    if (!coordinates) return;
     setContentState((prevState) => ({
       ...prevState,
-      top: cropper.getCoordinates().top,
-      left: cropper.getCoordinates().left,
-      width: cropper.getCoordinates().width,
-      height: cropper.getCoordinates().height,
+      top: coordinates.top,
+      left: coordinates.left,
+      width: coordinates.width,
+      height: coordinates.height,
       fromCropper: true,
     }));
   };

@@ -2,6 +2,7 @@ import React, { useContext, useRef, useEffect, useState } from "react";
 
 import PopupContainer from "./popup/PopupContainer";
 import Toolbar from "./toolbar/Toolbar";
+import ShortcutOverlay from "./shortcuts/ShortcutOverlay";
 import Camera from "./camera/Camera";
 import CameraOnly from "./camera-only/CameraOnly";
 // Static import (fabric is ~313KB). React.lazy can't dynamic-import in
@@ -474,6 +475,7 @@ const Wrapper = () => {
           >
             <div className="container">
               <Warning />
+              <ShortcutOverlay active={Boolean(contentState.recording && !contentState.paused && !contentState.hideUI && contentState.recordingType !== "camera" && !contentState.finalizingRecording)} />
               {contentState.recordingType === "region" &&
                 contentState.customRegion && <Region />}
               {shadowRef.current && <Modal shadowRef={shadowRef} />}

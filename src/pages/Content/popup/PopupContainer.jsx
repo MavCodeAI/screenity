@@ -26,6 +26,7 @@ import {
 
 import RecordingTab from "./layout/RecordingTab";
 import VideosTab from "./layout/VideosTab";
+import LocalVideosTab from "./layout/LocalVideosTab";
 
 import SettingsMenu from "./layout/SettingsMenu";
 import InactiveSubscription from "./layout/InactiveSubscription";
@@ -658,7 +659,7 @@ const PopupContainer = (props) => {
                   <RecordingTab shadowRef={props.shadowRef} />
                 </Tabs.Content>
                 <Tabs.Content className="TabsContent tl" value="dashboard">
-                  <VideosTab shadowRef={props.shadowRef} />
+                  {process.env.SCREENITY_ENABLE_CLOUD_FEATURES === "true" && contentState.isSubscribed ? <VideosTab shadowRef={props.shadowRef} /> : <LocalVideosTab />}
                 </Tabs.Content>
               </Tabs.Root>
             )}

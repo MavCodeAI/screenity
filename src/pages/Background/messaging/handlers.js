@@ -1,3 +1,4 @@
+import { localVideoLibrary } from "../utils/localVideoLibrary.mjs";
 import JSZip from "jszip";
 import { registerMessage } from "../../../messaging/messageRouter";
 import { appendUploadTelemetryEventSerialized } from "../utils/serializedTelemetryStore";
@@ -2291,6 +2292,18 @@ export const setupHandlers = () => {
     async (message, sender) =>
       await handleSaveToDrive(message, true, sender?.tab?.id ?? null),
   );
+  registerMessage("custom-local-video-library", async (_message, sender) => {
+    if (sender.id !== chrome.runtime.id) return { error: "Unauthorized" };
+    const items = await chrome.downloads.search({ state: "complete", exists: true, orderBy: ["-endTime"], limit: 0 });
+    return { items: localVideoLibrary(items, chrome.runtime.id) };
+  });
+  registerMessage("custom-show-local-video", async (message, sender) => {
+    if (sender.id !== chrome.runtime.id || !Number.isInteger(message.id)) return { ok: false };
+    const items = await chrome.downloads.search({ id: message.id });
+    if (!localVideoLibrary(items, chrome.runtime.id).length) return { ok: false };
+    chrome.downloads.show(message.id);
+    return { ok: true };
+  });
   registerMessage("request-download", (message) =>
     requestDownload(message.base64, message.title),
   );
